@@ -16,6 +16,8 @@ export const env = {
         .filter(Boolean),
     rabbitmqUrl: required('RABBITMQ_URL'),
     pgUrl: required('PG_URL'),
+    geminiApiKey: required('GEMINI_API_KEY')?.trim() || undefined,
+    geminiModel: required('GEMINI_MODEL')?.trim() || 'gemini-3.8-flash',
     timezone: 'Asia/Kolkata',
     jobStartHour: 9,
     jobEndHour: 23,

@@ -53,6 +53,69 @@ const options: swaggerJsdoc.Options = {
                         },
                     },
                 },
+
+                AiStatus: {
+                    type: "object",
+                    properties: {
+                        configured: {
+                            type: "boolean",
+                            example: true,
+                        },
+                        provider: {
+                            type: "string",
+                            example: "gemini",
+                        },
+                        model: {
+                            type: "string",
+                            example: "gemini-2.5-flash",
+                        },
+                        trackedSymbols: {
+                            type: "array",
+                            items: {
+                                type: "string",
+                            },
+                            example: ["BTCUSDT", "ETHUSDT"],
+                        },
+                    },
+                },
+
+                AiChatRequest: {
+                    type: "object",
+                    required: ["messages"],
+                    properties: {
+                        messages: {
+                            type: "array",
+                            items: {
+                                type: "object",
+                                required: ["role", "content"],
+                                properties: {
+                                    role: {
+                                        type: "string",
+                                        enum: ["user", "assistant"],
+                                    },
+                                    content: {
+                                        type: "string",
+                                        example: "Summarize the last 1h trend for BTCUSDT",
+                                    },
+                                },
+                            },
+                        },
+                        context: {
+                            type: "object",
+                            properties: {
+                                symbol: {
+                                    type: "string",
+                                    example: "BTCUSDT",
+                                },
+                                interval: {
+                                    type: "string",
+                                    enum: ["1m", "5m", "15m", "1h"],
+                                    example: "1m",
+                                },
+                            },
+                        },
+                    },
+                },
             },
         },
     },

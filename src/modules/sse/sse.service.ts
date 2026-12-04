@@ -1,7 +1,7 @@
 import { Response } from "express";
 import { MarketTradeEvent } from "../binance/binance.types";
 
-interface LivePrice {
+export interface LivePrice {
     symbol: string;
     price: string;
     quantity: string;
@@ -158,6 +158,10 @@ export class SseService {
 
     getClientCount(): number {
         return this.clients.size;
+    }
+
+    getLatestPrices(): LivePrice[] {
+        return Array.from(this.latestPrices.values());
     }
 
     stop(): void {

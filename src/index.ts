@@ -6,9 +6,11 @@ import { BinanceService } from "./modules/binance/binance.service";
 import { MarketTradeWorker } from "./workers/market-trade.worker";
 
 import { MarketSessionRepository } from "./db/repositories/market-session.repository";
+import { TradeRepository } from "./db/repositories/trade.repository";
 import { MarketSessionService } from "./modules/market/market-session.service";
 import { MarketSchedulerService } from "./modules/market/market-scheduler.service";
 import { SseService } from "./modules/sse/sse.service";
+import { AiService } from "./modules/ai/ai.service";
 
 (async function bootstrap() {
 
@@ -32,13 +34,20 @@ import { SseService } from "./modules/sse/sse.service";
         binance = new BinanceService(rabbitMQ);
 
         const repository = new MarketSessionRepository();
+        const tradeRepository = new TradeRepository();
         const sessions = new MarketSessionService(binance, repository, sse);
         await sessions.initialize();
+
+        const ai = new AiService({
+            trades: tradeRepository,
+            sessions,
+            sse,
+        });
 
         scheduler = new MarketSchedulerService(sessions,repository);
         scheduler.start();
 
-        const app = createApp(sse, sessions);
+        const app = createApp(sse, sessions, ai);
         server = app.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);
         });

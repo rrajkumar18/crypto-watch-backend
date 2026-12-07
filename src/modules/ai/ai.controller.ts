@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from "express";
+import { formatAiError } from "./ai.errors";
 import { AiService } from "./ai.service";
 import { CandleInterval, ChatCompletionMeta, ChatContext, ChatMessage, ChatRequestBody } from "./ai.types";
 
@@ -175,13 +176,19 @@ export function createAiController(aiService: AiService) {
             });
 
             let completionMeta: ChatCompletionMeta = {};
+            let hasStreamedText = false;
 
             try {
                 await aiService.streamChat(
                     parsed.messages,
                     parsed.context,
                     {
-                        onDelta: (text) => writeSseEvent(res, "delta", { text }),
+                        onDelta: (text) => {
+                            if (text) {
+                                hasStreamedText = true;
+                            }
+                            writeSseEvent(res, "delta", { text });
+                        },
                         onToolCall: (name, args) => writeSseEvent(res, "tool_call", { name, args }),
                         onToolResult: (name) => writeSseEvent(res, "tool_result", { name }),
                         onComplete: (meta) => {
@@ -196,14 +203,30 @@ export function createAiController(aiService: AiService) {
                         finishedAt: new Date().toISOString(),
                         cached: Boolean(completionMeta.cached),
                         blocked: Boolean(completionMeta.blocked),
+                        failed: false,
                     });
                 }
             } catch (error) {
                 if (!abortController.signal.aborted) {
                     console.error("[AI] Chat stream error:", error);
-                    const message =
-                        error instanceof Error ? error.message : "Failed to generate AI response";
-                    writeSseEvent(res, "error", { message });
+                    const formatted = formatAiError(error);
+                    const fallbackText = hasStreamedText
+                        ? `\n\n${formatted.userMessage}`
+                        : formatted.userMessage;
+
+                    // Emit delta + done in addition to error so UIs listening only to delta never show a blank screen.
+                    writeSseEvent(res, "delta", { text: fallbackText });
+                    writeSseEvent(res, "error", {
+                        code: formatted.code,
+                        message: formatted.userMessage,
+                    });
+                    writeSseEvent(res, "done", {
+                        finishedAt: new Date().toISOString(),
+                        cached: false,
+                        blocked: false,
+                        failed: true,
+                        errorCode: formatted.code,
+                    });
                 }
             } finally {
                 if (!res.writableEnded) {

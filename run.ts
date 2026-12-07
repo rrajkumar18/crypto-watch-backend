@@ -4,6 +4,7 @@ import { stdin as input, stdout as output } from "node:process";
 import { env } from "./src/config/env";
 import { MarketSessionRepository } from "./src/db/repositories/market-session.repository";
 import { TradeRepository } from "./src/db/repositories/trade.repository";
+import { formatAiError } from "./src/modules/ai/ai.errors";
 import { AiService } from "./src/modules/ai/ai.service";
 import { AiToolDependencies } from "./src/modules/ai/ai.tools";
 import { CandleInterval, ChatCompletionMeta, ChatContext, ChatMessage } from "./src/modules/ai/ai.types";
@@ -211,7 +212,8 @@ async function main() {
             } catch (error) {
                 // Remove failed user turn so conversation history stays valid.
                 history.pop();
-                console.error("\n[error]", error instanceof Error ? error.message : error, "\n");
+                const formatted = formatAiError(error);
+                console.error(`\n[error:${formatted.code}]`, formatted.userMessage, "\n");
             }
         }
     } finally {

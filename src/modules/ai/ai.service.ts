@@ -89,6 +89,7 @@ export class AiService {
                 ...(abortSignal ? { abortSignal } : {}),
             },
         });
+        console.log("chat",chat);
 
         let pendingInput: string | Part[] = lastMessage.content;
 
